@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { Match, Result, Side, Tournament } from '../types';
 import { buildResult, drawsAllowed, scoreWarning, setWarning, type ResultInput } from '../engine/result';
 import { describeSource, groupLetter } from '../engine/progress';
@@ -127,11 +127,11 @@ export function MatchCard({ t, m, onSave, showStage, defaultOpen = false }: Prop
               />
             </div>
           ) : (
-            <div className="sets-table" style={{ gridTemplateColumns: `minmax(0, 1fr) repeat(${t.rules.bestOf}, 3.2rem)` }}>
-              <span />
-              {input.sets.map((_, i) => <span key={i} className="small muted center">{t.rules.setLabel.slice(0, 1)}{i + 1}</span>)}
+            <div className="sets-table" style={{ '--sets': t.rules.bestOf, '--per-line': Math.min(5, t.rules.bestOf) } as CSSProperties}>
+              <span className="set-head" />
+              {input.sets.map((_, i) => <span key={i} className="set-head small muted center">{t.rules.setLabel.slice(0, 1)}{i + 1}</span>)}
               {(['home', 'away'] as Side[]).map((side) => (
-                <SetRow key={side} label={name(side === 'home' ? m.home : m.away, side)} side={side} input={input} setInput={setInput} onEnter={submit} />
+                <SetRow key={side} setLabel={t.rules.setLabel} label={name(side === 'home' ? m.home : m.away, side)} side={side} input={input} setInput={setInput} onEnter={submit} />
               ))}
             </div>
           )}
@@ -168,22 +168,26 @@ export function MatchCard({ t, m, onSave, showStage, defaultOpen = false }: Prop
   );
 }
 
-function SetRow({ label, side, input, setInput, onEnter }: {
-  label: string; side: Side; input: ResultInput; setInput: (i: ResultInput) => void; onEnter: () => void;
+function SetRow({ label, setLabel, side, input, setInput, onEnter }: {
+  label: string; setLabel: string; side: Side; input: ResultInput; setInput: (i: ResultInput) => void; onEnter: () => void;
 }) {
   return (
     <>
       <span className="set-name">{label}</span>
       {input.sets.map((s, i) => (
-        <input
-          key={i} {...selectOnFocus} type="text" inputMode="numeric" autoComplete="off" value={s[side]} autoFocus={side === 'home' && i === 0}
-          aria-label={`${label} set ${i + 1}`}
-          onChange={(e) => {
-            const sets = input.sets.map((x, j) => (j === i ? { ...x, [side]: cleanNumber(e.target.value) } : x));
-            setInput({ ...input, sets });
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && onEnter()}
-        />
+        <div key={i} className="set-cell">
+          {/* Phones wrap the sets, so each score carries its own label there. */}
+          <span className="set-tag small muted" aria-hidden>{setLabel.slice(0, 1)}{i + 1}</span>
+          <input
+            {...selectOnFocus} type="text" inputMode="numeric" autoComplete="off" value={s[side]} autoFocus={side === 'home' && i === 0}
+            aria-label={`${label} set ${i + 1}`}
+            onChange={(e) => {
+              const sets = input.sets.map((x, j) => (j === i ? { ...x, [side]: cleanNumber(e.target.value) } : x));
+              setInput({ ...input, sets });
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && onEnter()}
+          />
+        </div>
       ))}
     </>
   );
