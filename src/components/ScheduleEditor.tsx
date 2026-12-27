@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { ScheduleSettings, Tournament } from '../types';
 import type { Change } from '../store';
 import { applySchedule, clearSchedule, defaultSchedule, formatClock, scheduleEnd } from '../engine/schedule';
+import { NumberInput } from './NumberInput';
+import { SuggestInput } from './Select';
 
 const LABELS = ['Court', 'Pitch', 'Field', 'Table', 'Board', 'Lane', 'Ring', 'Mat', 'Station'];
 
@@ -71,22 +73,18 @@ export function ScheduleEditor({ t, onUpdate }: { t: Tournament; onUpdate: (c: C
           <span>First match</span>
           <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
         </label>
-        <label className="field">
-          <span>Played on</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} list="court-labels" disabled={Boolean(custom.trim())} />
-          <datalist id="court-labels">{LABELS.map((l) => <option key={l} value={l} />)}</datalist>
-        </label>
+        <SuggestInput label="Played on" value={label} onChange={setLabel} suggestions={LABELS} disabled={Boolean(custom.trim())} />
         <label className="field">
           <span>How many at once</span>
-          <input type="number" min={1} max={64} value={count} disabled={Boolean(custom.trim())} onChange={(e) => setCount(Math.min(64, Math.max(1, Number(e.target.value) || 1)))} />
+          <NumberInput min={1} max={64} value={count} disabled={Boolean(custom.trim())} onChange={setCount} />
         </label>
         <label className="field">
           <span>Minutes per match</span>
-          <input type="number" min={1} value={minutes} onChange={(e) => setMinutes(Math.max(1, Number(e.target.value) || 1))} />
+          <NumberInput min={1} value={minutes} onChange={setMinutes} />
         </label>
         <label className="field">
           <span>Changeover (min)</span>
-          <input type="number" min={0} value={gap} onChange={(e) => setGap(Math.max(0, Number(e.target.value) || 0))} />
+          <NumberInput value={gap} onChange={setGap} />
         </label>
         <label className="field span-2">
           <span>Or name them yourself (optional)</span>

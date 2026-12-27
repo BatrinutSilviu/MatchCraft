@@ -3,6 +3,7 @@ import type { Match, Result, Side, Tournament } from '../types';
 import { buildResult, drawsAllowed, scoreWarning, setWarning, type ResultInput } from '../engine/result';
 import { describeSource, groupLetter } from '../engine/progress';
 import { formatClock, spansDays } from '../engine/schedule';
+import { cleanNumber, selectOnFocus } from './NumberInput';
 
 interface Props {
   t: Tournament;
@@ -114,14 +115,14 @@ export function MatchCard({ t, m, onSave, showStage, defaultOpen = false }: Prop
           {t.rules.scoringMode === 'score' ? (
             <div className="score-inputs">
               <input
-                type="number" inputMode="decimal" min={0} step="any" aria-label={`${name(m.home, 'home')} ${t.rules.scoreLabel}`}
-                value={input.home} autoFocus onChange={(e) => setInput({ ...input, home: e.target.value })}
+                {...selectOnFocus} type="text" inputMode="decimal" autoComplete="off" aria-label={`${name(m.home, 'home')} ${t.rules.scoreLabel}`}
+                value={input.home} autoFocus onChange={(e) => setInput({ ...input, home: cleanNumber(e.target.value, true) })}
                 onKeyDown={(e) => e.key === 'Enter' && submit()}
               />
               <span className="muted">{t.rules.scoreLabel}</span>
               <input
-                type="number" inputMode="decimal" min={0} step="any" aria-label={`${name(m.away, 'away')} ${t.rules.scoreLabel}`}
-                value={input.away} onChange={(e) => setInput({ ...input, away: e.target.value })}
+                {...selectOnFocus} type="text" inputMode="decimal" autoComplete="off" aria-label={`${name(m.away, 'away')} ${t.rules.scoreLabel}`}
+                value={input.away} onChange={(e) => setInput({ ...input, away: cleanNumber(e.target.value, true) })}
                 onKeyDown={(e) => e.key === 'Enter' && submit()}
               />
             </div>
@@ -175,10 +176,10 @@ function SetRow({ label, side, input, setInput, onEnter }: {
       <span className="set-name">{label}</span>
       {input.sets.map((s, i) => (
         <input
-          key={i} type="number" inputMode="numeric" min={0} value={s[side]} autoFocus={side === 'home' && i === 0}
+          key={i} {...selectOnFocus} type="text" inputMode="numeric" autoComplete="off" value={s[side]} autoFocus={side === 'home' && i === 0}
           aria-label={`${label} set ${i + 1}`}
           onChange={(e) => {
-            const sets = input.sets.map((x, j) => (j === i ? { ...x, [side]: e.target.value } : x));
+            const sets = input.sets.map((x, j) => (j === i ? { ...x, [side]: cleanNumber(e.target.value) } : x));
             setInput({ ...input, sets });
           }}
           onKeyDown={(e) => e.key === 'Enter' && onEnter()}

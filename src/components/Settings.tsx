@@ -73,7 +73,10 @@ export function Settings({ t, onUpdate, onLeave }: Props) {
       </section>
 
       <section className="card row wrap between">
-        <button className="btn" onClick={exportJson}>⬇ Export JSON</button>
+        <div className="row wrap">
+          <a className="btn" href={`#/new?from=${encodeURIComponent(t.id)}`}>⧉ Duplicate</a>
+          <button className="btn" onClick={exportJson}>⬇ Export JSON</button>
+        </div>
         {isOwner && (confirming ? (
           <div className="row">
             <span className="small">Delete for everyone, for good?</span>

@@ -1,6 +1,8 @@
 import type { Rules, Tiebreaker } from '../types';
 import { TIEBREAKER_LABELS } from '../sports';
 import { formatMinutes } from '../engine/result';
+import { NumberInput } from './NumberInput';
+import { Select } from './Select';
 
 const LENGTH_PRESETS = [10, 15, 20, 30, 45, 60, 90];
 
@@ -15,13 +17,10 @@ const ALL_TIEBREAKERS = Object.keys(TIEBREAKER_LABELS) as Tiebreaker[];
 
 export function RulesEditor({ rules, onChange, locked }: Props) {
   const set = <K extends keyof Rules>(key: K, value: Rules[K]) => onChange({ ...rules, [key]: value });
-  const numberField = (key: 'pointsWin' | 'pointsDraw' | 'pointsLoss' | 'pointsPerSet' | 'decidingSetPoints' | 'targetScore', label: string, opts: { step?: number; disabled?: boolean; hint?: string } = {}) => (
+  const numberField = (key: 'pointsWin' | 'pointsDraw' | 'pointsLoss' | 'pointsPerSet' | 'decidingSetPoints' | 'targetScore', label: string, opts: { decimal?: boolean; disabled?: boolean; hint?: string } = {}) => (
     <label className="field">
       <span>{label}</span>
-      <input
-        type="number" step={opts.step ?? 1} min={0} value={rules[key] ?? 0} disabled={opts.disabled}
-        onChange={(e) => set(key, Number(e.target.value) || 0)}
-      />
+      <NumberInput value={rules[key] ?? 0} decimal={opts.decimal} disabled={opts.disabled} onChange={(n) => set(key, n)} />
       {opts.hint && <small className="muted">{opts.hint}</small>}
     </label>
   );
@@ -65,21 +64,16 @@ export function RulesEditor({ rules, onChange, locked }: Props) {
                 <span>Set is called</span>
                 <input value={rules.setLabel} onChange={(e) => set('setLabel', e.target.value)} placeholder="Set" />
               </label>
-              <label className="field">
-                <span>Best of</span>
-                <select value={rules.bestOf} onChange={(e) => set('bestOf', Number(e.target.value))}>
-                  {[1, 3, 5, 7, 9].map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </label>
+              <Select
+                label="Best of" value={rules.bestOf} onChange={(n) => set('bestOf', n)}
+                options={[1, 3, 5, 7, 9].map((n) => ({ value: n, label: String(n) }))}
+              />
               {numberField('pointsPerSet', `${rules.scoreLabel || 'Points'} to win a ${rules.setLabel.toLowerCase() || 'set'}`, { hint: '0 = no fixed target' })}
               {numberField('decidingSetPoints', `Deciding ${rules.setLabel.toLowerCase() || 'set'} target`, { hint: '0 = same as others' })}
-              <label className="field">
-                <span>Must win by</span>
-                <select value={rules.winBy} onChange={(e) => set('winBy', Number(e.target.value))}>
-                  <option value={1}>1 (any lead)</option>
-                  <option value={2}>2</option>
-                </select>
-              </label>
+              <Select
+                label="Must win by" value={rules.winBy} onChange={(n) => set('winBy', n)}
+                options={[{ value: 1, label: '1 (any lead)' }, { value: 2, label: '2' }]}
+              />
             </>
           ) : (
             <>
@@ -108,10 +102,9 @@ export function RulesEditor({ rules, onChange, locked }: Props) {
             </button>
           ))}
           <label className="field inline length-custom">
-            <input
-              type="number" min={0} max={1440} value={rules.matchMinutes || ''} placeholder="Custom"
-              aria-label="Match length in minutes"
-              onChange={(e) => set('matchMinutes', Math.min(1440, Math.max(0, Math.round(Number(e.target.value) || 0))))}
+            <NumberInput
+              max={1440} emptyValue={0} value={rules.matchMinutes || 0} placeholder="Custom"
+              aria-label="Match length in minutes" onChange={(n) => set('matchMinutes', n)}
             />
             <span className="muted small">min</span>
           </label>
@@ -121,9 +114,9 @@ export function RulesEditor({ rules, onChange, locked }: Props) {
       <fieldset className="card stack">
         <legend>Table points</legend>
         <div className="form-grid three">
-          {numberField('pointsWin', 'Win', { step: 0.5 })}
-          {numberField('pointsDraw', 'Draw', { step: 0.5, disabled: rules.scoringMode === 'sets' || !rules.allowDraws })}
-          {numberField('pointsLoss', 'Loss', { step: 0.5 })}
+          {numberField('pointsWin', 'Win', { decimal: true })}
+          {numberField('pointsDraw', 'Draw', { decimal: true, disabled: rules.scoringMode === 'sets' || !rules.allowDraws })}
+          {numberField('pointsLoss', 'Loss', { decimal: true })}
         </div>
       </fieldset>
 

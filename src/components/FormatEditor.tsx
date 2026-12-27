@@ -1,5 +1,7 @@
 import type { FormatKind, FormatOptions } from '../types';
 import { FORMAT_INFO } from '../sports';
+import { NumberInput } from './NumberInput';
+import { Select } from './Select';
 
 export const defaultFormat = (kind: FormatKind): FormatOptions => ({
   kind, legs: 1, groupCount: 2, advancePerGroup: 2, thirdPlace: false, swissRounds: 5,
@@ -23,23 +25,20 @@ export function FormatEditor({ format, onChange }: { format: FormatOptions; onCh
       {format.kind !== 'single' && (
         <div className="card form-grid">
           {(format.kind === 'league' || format.kind === 'groups') && (
-            <label className="field">
-              <span>Each pair plays</span>
-              <select value={format.legs} onChange={(e) => setF('legs', Number(e.target.value) as 1 | 2)}>
-                <option value={1}>Once</option>
-                <option value={2}>Twice (home & away)</option>
-              </select>
-            </label>
+            <Select<1 | 2>
+              label="Each pair plays" value={format.legs} onChange={(n) => setF('legs', n)}
+              options={[{ value: 1, label: 'Once' }, { value: 2, label: 'Twice (home & away)' }]}
+            />
           )}
           {format.kind === 'groups' && (
             <>
               <label className="field">
                 <span>Groups</span>
-                <input type="number" min={1} max={16} value={format.groupCount} onChange={(e) => setF('groupCount', Math.max(1, Number(e.target.value) || 1))} />
+                <NumberInput min={1} max={16} value={format.groupCount} onChange={(n) => setF('groupCount', n)} />
               </label>
               <label className="field">
                 <span>Advance per group</span>
-                <input type="number" min={1} value={format.advancePerGroup} onChange={(e) => setF('advancePerGroup', Math.max(1, Number(e.target.value) || 1))} />
+                <NumberInput min={1} value={format.advancePerGroup} onChange={(n) => setF('advancePerGroup', n)} />
               </label>
             </>
           )}
@@ -52,7 +51,7 @@ export function FormatEditor({ format, onChange }: { format: FormatOptions; onCh
           {format.kind === 'swiss' && (
             <label className="field">
               <span>Rounds</span>
-              <input type="number" min={1} value={format.swissRounds} onChange={(e) => setF('swissRounds', Math.max(1, Number(e.target.value) || 1))} />
+              <NumberInput min={1} value={format.swissRounds} onChange={(n) => setF('swissRounds', n)} />
             </label>
           )}
         </div>

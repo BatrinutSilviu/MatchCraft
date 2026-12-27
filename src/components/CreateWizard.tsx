@@ -3,33 +3,46 @@ import type { FormatOptions, Rules, Tournament, TournamentDraft } from '../types
 import { SPORTS, getSport } from '../sports';
 import { createTournament, validateDraft } from '../engine/generate';
 import { formatMinutes } from '../engine/result';
+import { duplicateSeed } from '../engine/duplicate';
 import { uid } from '../engine/uid';
 import { navigate, useStore } from '../store';
 import { RulesEditor } from './RulesEditor';
 import { ParticipantsEditor } from './ParticipantsEditor';
 import { FormatEditor, defaultFormat } from './FormatEditor';
+import { NumberInput } from './NumberInput';
+import { SuggestInput } from './Select';
 
 const STEPS = ['Sport', 'Format', 'Participants', 'Rules'] as const;
 
 
-export function CreateWizard() {
-  const { create, setShared, billing, auth } = useStore();
-  const [signups, setSignups] = useState(false);
-  const [capacity, setCapacity] = useState(16);
-  const [signupNote, setSignupNote] = useState('');
-  const [step, setStep] = useState(0);
-  const [sportId, setSportId] = useState('');
-  const [sportName, setSportName] = useState('');
-  const [emoji, setEmoji] = useState('');
-  const [noun, setNoun] = useState('Team');
-  const [name, setName] = useState('');
-  const [format, setFormat] = useState<FormatOptions>(defaultFormat('league'));
-  const [rules, setRules] = useState<Rules | null>(null);
-  const [entries, setEntries] = useState<string[]>([]);
+/** `from` is the id of a tournament to duplicate: its setup fills the form, and nothing is saved until Create. */
+export function CreateWizard({ from }: { from?: string }) {
+  const { create, setShared, billing, auth, get, tournaments } = useStore();
+  // Read once, so later changes to the original don't overwrite what is being typed.
+  const [seed] = useState(() => {
+    const source = from ? get(from) : undefined;
+    return source && duplicateSeed(source, tournaments.map((t) => t.name));
+  });
+  const [signups, setSignups] = useState(seed?.signups ?? false);
+  const [capacity, setCapacity] = useState(seed?.capacity ?? 16);
+  const [signupNote, setSignupNote] = useState(seed?.signupNote ?? '');
+  const [step, setStep] = useState(seed ? 1 : 0);
+  const [sportId, setSportId] = useState(seed?.sportId ?? '');
+  const [sportName, setSportName] = useState(seed?.sportName ?? '');
+  const [emoji, setEmoji] = useState(seed?.emoji ?? '');
+  const [noun, setNoun] = useState(seed?.noun ?? 'Team');
+  const [name, setName] = useState(seed?.name ?? '');
+  const [format, setFormat] = useState<FormatOptions>(seed?.format ?? defaultFormat('league'));
+  const [rules, setRules] = useState<Rules | null>(seed?.rules ?? null);
+  const [entries, setEntries] = useState<string[]>(seed?.entries ?? []);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
 
   const names = useMemo(() => entries.map((s) => s.trim()).filter(Boolean), [entries]);
+
+  const branded = Boolean(seed?.branding && (seed.branding.accent || seed.branding.logo || seed.branding.sponsors?.length));
+  // A new tournament starts without an event pass, so only the Club plan can bring paid branding along.
+  const keepBranding = branded && (!billing.enabled || (auth.status === 'in' && auth.user.plan === 'club'));
 
   const pickSport = (id: string) => {
     const s = getSport(id);
@@ -53,6 +66,7 @@ export function CreateWizard() {
     format,
     rules: rules!,
     participants: names.map((n, i) => ({ id: uid(), name: n, seed: i + 1 })),
+    ...(keepBranding && { branding: seed?.branding }),
   });
 
   const stepError = (): string => {
@@ -125,6 +139,15 @@ export function CreateWizard() {
         ))}
       </ol>
 
+      {seed ? (
+        <p className="preview">
+          ⧉ Copy of <strong>{seed.sourceName}</strong>. Scores and schedule aren’t copied, and nothing is saved until you create it.
+          {branded && !keepBranding && ' Logo, colour and sponsors are left out: they’re part of Pro.'}
+        </p>
+      ) : from && (
+        <p className="error" role="alert">The tournament you wanted to duplicate wasn’t found. You can start a new one here.</p>
+      )}
+
       {step === 0 && (
         <section className="stack">
           <h1>What are you playing?</h1>
@@ -156,13 +179,10 @@ export function CreateWizard() {
               <span>Icon</span>
               <input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={4} />
             </label>
-            <label className="field">
-              <span>Competitors are called</span>
-              <input value={noun} onChange={(e) => setNoun(e.target.value)} placeholder="Team" list="nouns" />
-              <datalist id="nouns">
-                {['Team', 'Player', 'Pair', 'Trio', 'Club', 'Crew'].map((x) => <option key={x} value={x} />)}
-              </datalist>
-            </label>
+            <SuggestInput
+              label="Competitors are called" value={noun} onChange={setNoun} placeholder="Team"
+              suggestions={['Team', 'Player', 'Pair', 'Trio', 'Club', 'Crew']}
+            />
           </div>
 
           <FormatEditor format={format} onChange={setFormat} />
@@ -190,7 +210,7 @@ export function CreateWizard() {
               <div className="form-grid">
                 <label className="field">
                   <span>Maximum entries</span>
-                  <input type="number" min={0} value={capacity} onChange={(e) => setCapacity(Math.max(0, Number(e.target.value) || 0))} />
+                  <NumberInput value={capacity} onChange={setCapacity} />
                   <small className="muted">0 = no limit. Later sign-ups join a waitlist.</small>
                 </label>
                 <label className="field span-2">

@@ -12,7 +12,7 @@ import { AccountPlanPage, UpgradeDialog } from './components/Upgrade';
 
 export function App() {
   const route = useHashRoute();
-  const { auth, error, dismissError } = useStore();
+  const { auth, loaded, error, dismissError } = useStore();
   const [path, query = ''] = route.split(/\?(.*)/s);
   const params = new URLSearchParams(query);
   const next = params.get('next') ?? '/';
@@ -23,6 +23,9 @@ export function App() {
   // A venue screen gets the whole window, without the app's header.
   const tv = path.match(/^\/tv\/([^/]+)/);
   if (tv) return <TvView shareId={tv[1]} />;
+
+  // Spectators on a share link have no tournament list to go back to.
+  const showBack = auth.status === 'in' && /^\/(t\/|s\/|new$|account$)/.test(path);
 
   const page = () => {
     // Pages reached from a link work whether or not you're logged in.
@@ -37,14 +40,18 @@ export function App() {
       if (path === '/login') return <AuthPage key="login" mode="login" next={next} email={email} />;
       if (path === '/signup') return <AuthPage key="signup" mode="signup" next={next} email={email} />;
       if (path === '/forgot') return <ForgotPage />;
-      if (path === '/new') return <AuthPage mode="signup" next="/new" note="Create a free account so your tournament is saved." />;
+      if (path === '/new') return <AuthPage mode="signup" next={route} note="Create a free account so your tournament is saved." />;
       if (path.startsWith('/t/')) return <AuthPage mode="login" next={path} />;
       return <Landing />;
     }
     const owned = path.match(/^\/t\/([^/]+)/);
     if (owned) return <TournamentPage key={owned[1]} id={owned[1]} upgraded={upgraded} />;
     if (path === '/account') return <AccountPlanPage upgraded={upgraded} />;
-    if (path === '/new') return <CreateWizard />;
+    if (path === '/new') {
+      const from = params.get('from') ?? undefined;
+      if (from && !loaded) return <div className="loading" aria-label="Loading" />;
+      return <CreateWizard key={from ?? 'blank'} from={from} />;
+    }
     return <Home />;
   };
 
@@ -70,7 +77,10 @@ export function App() {
           <button className="icon-btn" onClick={dismissError} aria-label="Dismiss">✕</button>
         </div>
       )}
-      <main className="page">{page()}</main>
+      <main className="page">
+        {showBack && <a href="#/" className="back-link">← All tournaments</a>}
+        {page()}
+      </main>
       <UpgradeDialog />
     </div>
   );

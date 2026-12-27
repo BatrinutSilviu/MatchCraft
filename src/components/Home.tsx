@@ -96,28 +96,36 @@ export function Home() {
             const champ = champion(t);
             const champName = champ && t.participants.find((p) => p.id === champ)?.name;
             return (
-              <a key={t.id} href={`#/t/${t.id}`} className="card t-card">
-                <div className="t-card-head">
-                  <span className="t-emoji">{t.emoji}</span>
-                  <div>
-                    <div className="t-name">{t.name}</div>
-                    <div className="muted small">
-                      {t.sportName} · {FORMAT_INFO[t.format.kind].name} · {t.participants.length} {t.participantNoun.toLowerCase()}s
+              <div key={t.id} className="t-card-wrap">
+                <a href={`#/t/${t.id}`} className="card t-card">
+                  <div className="t-card-head">
+                    <span className="t-emoji">{t.emoji}</span>
+                    <div>
+                      <div className="t-name">{t.name}</div>
+                      <div className="muted small">
+                        {t.sportName} · {FORMAT_INFO[t.format.kind].name} · {t.participants.length} {t.participantNoun.toLowerCase()}s
+                      </div>
                     </div>
                   </div>
-                </div>
-                {t.role === 'editor' && <div className="pill">👥 Co-organising with {t.ownerName}</div>}
-                {t.phase === 'setup' ? (
-                  <div className="pill">{t.registration?.open ? '🟢 Sign-ups open' : '📝 Setting up'} · {t.participants.length} entered</div>
-                ) : champName ? (
-                  <div className="pill pill-win">🏆 {champName}</div>
-                ) : (
-                  <div className="progress">
-                    <div className="progress-bar" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-                    <span className="small muted">{done}/{total} matches played{t.shareId ? ' · 🔗 Shared' : ''}</span>
-                  </div>
-                )}
-              </a>
+                  {t.role === 'editor' && <div className="pill">👥 Co-organising with {t.ownerName}</div>}
+                  {t.phase === 'setup' ? (
+                    <div className="pill">{t.registration?.open ? '🟢 Sign-ups open' : '📝 Setting up'} · {t.participants.length} entered</div>
+                  ) : champName ? (
+                    <div className="pill pill-win">🏆 {champName}</div>
+                  ) : (
+                    <div className="progress">
+                      <div className="progress-bar" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+                      <span className="small muted">{done}/{total} matches played{t.shareId ? ' · 🔗 Shared' : ''}</span>
+                    </div>
+                  )}
+                </a>
+                <a
+                  className="icon-btn t-duplicate" href={`#/new?from=${encodeURIComponent(t.id)}`}
+                  title="Duplicate" aria-label={`Duplicate ${t.name}`}
+                >
+                  ⧉
+                </a>
+              </div>
             );
           })}
         </div>

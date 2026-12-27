@@ -7,6 +7,7 @@ import { startTournament, validateDraft } from '../engine/generate';
 import { uid } from '../engine/uid';
 import { FORMAT_INFO } from '../sports';
 import { FormatEditor } from './FormatEditor';
+import { NumberInput } from './NumberInput';
 
 const reseed = (ps: Participant[]) => ps.map((p, i) => ({ ...p, seed: i + 1 }));
 const bySeed = (t: Tournament) => [...t.participants].sort((a, b) => a.seed - b.seed);
@@ -130,7 +131,7 @@ export function SetupPanel({ t, onUpdate }: { t: Tournament; onUpdate: (c: Chang
         <div className="form-grid">
           <label className="field">
             <span>Maximum entries</span>
-            <input type="number" min={0} value={capacity} onChange={(e) => setCapacity(Math.max(0, Number(e.target.value) || 0))} />
+            <NumberInput value={capacity} onChange={setCapacity} />
             <small className="muted">
               0 = no limit.{Number.isFinite(freeCap) ? ` Free tournaments stop at ${freeCap}; later sign-ups wait.` : ''}
             </small>
