@@ -1,21 +1,44 @@
 import type { CSSProperties } from 'react';
 import type { Branding, Tournament } from '../types';
 
-/** Readable text colour (near-black or white) on top of a hex background. */
-function textOn(hex: string): string {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((v) => v / 255)
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#0a1610' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio, 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Readable text colour (near-black or white) on top of a hex background. */
+const textOn = (hex: string) => (luminance(hex) > 0.4 ? '#0a1610' : '#ffffff');
+
+/** The lightest panel in TV mode (`--surface-2` of `.tv` in styles.css). */
+const TV_PANEL = '#1a271f';
+
+/** Lightens a colour just enough to read as text on the TV screen; bright colours stay as they are. */
+export function readableOnTv(hex: string): string {
+  for (let white = 0; white < 1; white += 0.05) {
+    const mixed = `#${channels(hex).map((v) => Math.round(v + (255 - v) * white).toString(16).padStart(2, '0')).join('')}`;
+    if (contrast(mixed, TV_PANEL) >= 5) return mixed;
+  }
+  return '#ffffff';
 }
 
 /** CSS variables that re-tint the app with the organiser's colour. */
-export function brandStyle(b: Branding | undefined): CSSProperties | undefined {
+export function brandStyle(b: Branding | undefined, { tv = false } = {}): CSSProperties | undefined {
   if (!b?.accent || !/^#[0-9a-f]{6}$/i.test(b.accent)) return undefined;
+  const accent = tv ? readableOnTv(b.accent) : b.accent;
   return {
-    '--accent': b.accent,
-    '--accent-strong': `color-mix(in srgb, ${b.accent} 80%, var(--text))`,
-    '--accent-soft': `color-mix(in srgb, ${b.accent} 16%, var(--surface))`,
-    '--accent-text': textOn(b.accent),
+    '--accent': accent,
+    '--accent-strong': `color-mix(in srgb, ${accent} 80%, var(--text))`,
+    '--accent-soft': `color-mix(in srgb, ${accent} 16%, var(--surface))`,
+    '--accent-text': textOn(accent),
   } as CSSProperties;
 }
 

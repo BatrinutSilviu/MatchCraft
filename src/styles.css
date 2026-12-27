@@ -746,6 +746,8 @@ a.sponsor:hover { color: var(--accent-strong); }
   min-height: 100vh; display: flex; flex-direction: column; gap: 2vh; padding: 3vh 4vw;
   background: var(--ink); color: #eef6f0; font-size: clamp(16px, 1.6vw, 30px);
   --surface: #121d17; --surface-2: #1a271f; --surface-3: #23322a; --border: #2a3a31; --text: #eef6f0; --muted: #93a79b;
+  /* Always dark, so it can't use the light theme's greens. */
+  --accent: #2fd08f; --accent-strong: #6ee7b7; --accent-soft: #10301f; --accent-text: #03130b; --win: #4ade9b;
   color-scheme: dark;
 }
 .tv .loading { margin-top: 40vh; }

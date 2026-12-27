@@ -112,7 +112,7 @@ export function TvView({ shareId }: { shareId: string }) {
   const champ = champion(t);
 
   return (
-    <div className="tv" style={brandStyle(t.branding)} onDoubleClick={fullscreen}>
+    <div className="tv" style={brandStyle(t.branding, { tv: true })} onDoubleClick={fullscreen}>
       <header className="tv-head">
         <BrandLogo t={t} size={72} />
         <div className="tv-title">
